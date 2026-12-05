@@ -123,6 +123,6 @@ Managed cloud on Hawiyat's own infrastructure, planned with our team and quoted 
 
 - Website: https://www.hawiyat.org
 - Email: contact@hawiyat.org
-- Phone and WhatsApp: +213 559 555 951
+- Phone and WhatsApp: +213 674 578 494
 
 _Last updated: August 2026. Prices are sourced verbatim from Hawiyat's service catalog (lib/data/services.ts)._
