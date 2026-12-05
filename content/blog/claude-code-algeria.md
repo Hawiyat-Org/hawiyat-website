@@ -100,7 +100,7 @@ We benchmarked Hawiyat Composer head-to-head against Claude Opus 4.8 on a real c
 
 **What if Claude is down?** Composer automatically falls back to another model so your workflow keeps running.
 
-**Can my team use one key?** MAX plans are designed for heavier usage; contact us on [WhatsApp](https://wa.me/213559559951) for team setups.
+**Can my team use one key?** MAX plans are designed for heavier usage; contact us on [WhatsApp](https://wa.me/213674578494) for team setups.
 
 ---
 

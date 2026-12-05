@@ -52,7 +52,7 @@ const channels = [
     title: "WhatsApp",
     href: waLink(),
     external: true,
-    cta: "+213 559 555 951",
+    cta: "+213 674 578 494",
     body: "The fastest channel for account and technical questions. Message us directly and we will reply in Arabic, French, or English during business hours.",
   },
   {
