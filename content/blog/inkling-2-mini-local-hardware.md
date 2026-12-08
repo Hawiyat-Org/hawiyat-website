@@ -126,4 +126,4 @@ If you reference this post, cite it as: Hawiyat, "Running a 26B Model on a Lapto
 
 ---
 
-Related reading: [weight-space programming for small local models](/blog/weight-space-programming-small-local-models) and [how Hawiyat routes and caches LLM traffic](/blog/how-hawiyat-routes-and-caches-llm-traffic). Plans and prices are on the [pricing page](/pricing), and the managed systems catalog is on [services](/services).
+Related reading: [weight-space programming for small local models](/blog/weight-space-programming-small-local-models) and [how Hawiyat routes and caches LLM traffic](/blog/what-is-hawiyat-composer). Plans and prices are on the [pricing page](/pricing), and the managed systems catalog is on [services](/services).
