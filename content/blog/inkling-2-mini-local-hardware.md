@@ -24,11 +24,13 @@ Inkling 2 Mini is a looped mixture-of-experts model with 24 layers in four block
 
 ```mermaid
 flowchart TD
-  A["Prelude, layers 0-5, once"] --> B1["Core pass 1"]
+  A["Prelude 0-5"] --> B1["Core pass 1"]
   B1 -->|gated message| B2["Core pass 2"]
+  B1 -.- K1["own KV cache"]
   B2 -->|gated message| B3["Core pass 3"]
-  B3 --> C["Coda, layers 18-23, once"]
-  C --> D["LM head"]
+  B2 -.- K2["own KV cache"]
+  B3 -.- K3["own KV cache"]
+  B3 --> C["Coda 18-23"] --> D["LM head"]
 ```
 
 Two details make the loop trainable. Each pass keeps its own KV cache and convolution state, so the cache behaves like a 48-layer model. And from the second pass on, every core sublayer reads a message from the previous pass through a gate that starts closed during training and opens gradually. The gate, not extra weights, is what teaches the model to use a second and third pass.
@@ -40,6 +42,8 @@ The rest of the spec is in the [model card](https://huggingface.co/thinkingmachi
 Yes, inside a narrow band: 32 GB of memory and 128K of context. The weights are about 20 GB in the precision the lab trained them in, the vision projector adds 0.64 GB, the speculative draft adds 0.6 GB, and the KV cache adds 4.2 GB at 128K. Total near 25 GB.
 
 ![Resident memory by artifact and context length](/blog/inkling-memory-budget.png)
+
+*Figure 1. Resident memory at three context lengths. The weights stay at 20 GB; the cache is the part that grows.*
 
 | Configuration | Resident memory | Verdict |
 |---|---|---|
@@ -57,6 +61,8 @@ One trap worth naming: the official checkpoint is not a quantized copy of a bigg
 Published measurements put it at 20 to 30 tokens per second on Apple silicon and 47 to 97 on a single NVIDIA card, with speculative decoding pushing a 5090 to 220 or more. The spread is not vendor noise: it follows memory bandwidth, because every token re-reads about 5.4 GB of weights.
 
 ![Published single-stream decode throughput by hardware](/blog/inkling-throughput.png)
+
+*Figure 2. Decode speed as reported by people running the model. Every bar is direct-labelled, so there is no axis to read.*
 
 | Hardware | Decode, tokens/s | Source |
 |---|---|---|
@@ -78,6 +84,8 @@ Looping buys multi-step reasoning and does nothing for recall. Thinking Machines
 
 ![Loop gains and the trained depth prior](/blog/inkling-loop-gains.png)
 
+*Figure 3. One checkpoint at one and three passes. Multi-step work moves, closed-book recall does not.*
+
 At fixed weights, going from one pass to three moved GraphWalks BFS at 256K context from 21.1% to 63.2%, and DeepSWE v1.1 from 0.7% to 47.4%. Closed-book factual questions barely moved: SimpleQA Verified went from 6.3% to 7.3%. Chain of thought got shorter as passes increased, 3,703 tokens down to 1,661, which is the real commercial argument: the same answers with less writing.
 
 The counterweight is the most useful result in the release. Three passes is trained into the weights, not a runtime dial. Community testing that overrode the released checkpoint to four passes got 3.1% on math and GSM8K, with most generations looping. A smaller reproduction reached the same conclusion: a model trained at three passes is best at three, and a model trained at one does not improve when you loop it at inference. Pass count is closer to a load-bearing architectural choice than to a reasoning-effort setting.
@@ -85,6 +93,8 @@ The counterweight is the most useful result in the release. Three passes is trai
 ## Where it sits against other models
 
 ![AA Intelligence Index against local weight memory](/blog/inkling-score-memory.png)
+
+*Figure 4. Score against the memory each model needs on your own machine. The shaded band is what a 32 GB laptop can hold.*
 
 On score, the newest comparable model wins. Qwen4-35B-A3B, released on 4 December 2026, scores 25 on the index against 20.1 for Inkling, but it needs about 40 GB of FP8 weights plus a 20.5 GB embedding table in host memory. That is not a laptop, and it is not a 24 GB card either.
 
