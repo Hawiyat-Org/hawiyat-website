@@ -418,21 +418,24 @@ export default function PrivacyPage() {
                   website.
                 </li>
                 <li>
-                  <span className="text-foreground">Analytics and Measurement Cookies.</span>
-                  {" "}Privacy-focused analytics and advertising measurement. Browser-side analytics and the
-                  Meta Pixel load only after we obtain your express, granular consent through the cookie
-                  consent banner, and are not loaded at all if you decline. Separately, when you complete an
-                  order we send Meta a server-side conversion event with the order value and SHA-256 hashed
-                  contact details so campaign results can be measured even if your browser does not load
-                  the pixel; this event sets no cookies on your device. You may withdraw consent or object
-                  to conversion reporting at any time by emailing privacy@hawiyat.org.
+                  <span className="text-foreground">Analytics Cookies.</span>
+                  {" "}Privacy-focused analytics to understand how our website is used. These load only
+                  after you accept through the cookie consent banner, and you may withdraw at any time.
+                </li>
+                <li>
+                  <span className="text-foreground">Advertising Measurement.</span>
+                  {" "}We use the Meta Pixel for advertising measurement. It loads on every visit, sets Meta
+                  cookies (_fbp, _fbc), and shares page and action data with Meta. When you complete an
+                  order we may also send Meta a server-side Purchase event with the order value and SHA-256
+                  hashed contact details. This measurement runs regardless of the analytics consent choice
+                  above. You can block it in your browser or object at any time by emailing
+                  privacy@hawiyat.org.
                 </li>
               </ul>
               <p className="mt-3">
-                Withdrawing consent stops browser-side measurement and expires the Meta Pixel cookies. You
-                can control cookies through your browser settings or through the consent banner on our
-                website. Disabling strictly necessary cookies will break core functionality such as signing
-                in to your account.
+                You can control cookies through your browser settings or manage analytics consent through
+                the consent banner on our website. Disabling strictly necessary cookies will break core
+                functionality such as signing in to your account.
               </p>
             </section>
 

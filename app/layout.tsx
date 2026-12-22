@@ -11,6 +11,7 @@ import MetaPixel from "@/components/meta-pixel";
 import ConsentBanner from "@/components/consent-banner";
 import { Toaster } from "@/components/ui/toaster";
 import { SITE_URL } from "@/lib/seo";
+import { META_PIXEL_ID } from "@/lib/meta-pixel";
 
 const space = Space_Grotesk({
   subsets: ["latin"],
@@ -206,9 +207,14 @@ export default function RootLayout({
             it survives soft navigations and fires $pageview per route change. */}
         <PostHogPageView />
 
-        {/* Meta Pixel: route-change PageView + delegated Contact clicks.
-            Consent-gated inside lib/meta-pixel.ts. */}
+        {/* Meta Pixel: loads on every page visit; route-change PageView +
+            delegated Contact clicks. */}
         <MetaPixel />
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html: `<img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1" alt="" />`,
+          }}
+        />
 
         <ThemeProvider
           attribute="class"
@@ -235,10 +241,9 @@ export default function RootLayout({
         </ThemeProvider>
 
         {/*
-          Consent-gated analytics. The Meta Pixel is initialised by
-          components/meta-pixel.tsx via lib/meta-pixel.ts only after the
-          visitor accepts in this banner. PostHog persistence is paired via
-          cookieless_mode: "on_reject" in instrumentation-client.ts.
+          Consent-gated PostHog analytics. PostHog persistence is paired via
+          cookieless_mode: "on_reject" in instrumentation-client.ts. The Meta
+          Pixel loads on every page through components/meta-pixel.tsx.
         */}
         <ConsentBanner />
       </body>

@@ -8,18 +8,15 @@ import {
 /**
  * Meta Pixel: the single client entry point for every pixel call.
  *
- * The pixel script is only injected after consent (localStorage
- * "hawiyat-consent" === "granted", written by consent-banner.tsx). Every
- * helper re-checks consent at call time, so declining or withdrawing stops
- * all events immediately and fbevents.js is never requested.
- *
- * The stub below mirrors the official snippet (queue + async script load) so
- * events fired before fbevents.js executes are queued instead of lost.
+ * Loads on every page visit like the standard Meta snippet, initialising on
+ * the first track call (normally PageView from components/meta-pixel.tsx).
+ * The stub below mirrors the official snippet so events fired before
+ * fbevents.js executes are queued instead of lost. PostHog remains
+ * consent-gated through consent-banner.tsx.
  */
 
-const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "1043227882071238"
-const CONSENT_KEY = "hawiyat-consent"
-export const CONSENT_CHANGED_EVENT = "hawiyat:consent-changed"
+export const META_PIXEL_ID =
+  process.env.NEXT_PUBLIC_META_PIXEL_ID || "1043227882071238"
 
 export type MetaStandardEvent =
   | "PageView"
@@ -41,17 +38,8 @@ type Fbq = FbqCommand & {
 
 type MetaWindow = Window & { fbq?: Fbq; _fbq?: Fbq }
 
-export function hasMetaConsent(): boolean {
-  if (typeof window === "undefined") return false
-  try {
-    return window.localStorage.getItem(CONSENT_KEY) === "granted"
-  } catch {
-    return false
-  }
-}
-
 function getFbq(): Fbq | null {
-  if (!hasMetaConsent()) return null
+  if (typeof window === "undefined") return null
   const w = window as MetaWindow
   if (!w.fbq) {
     const fbq = ((...args: unknown[]) => {
@@ -72,7 +60,7 @@ function getFbq(): Fbq | null {
     if (firstScript?.parentNode) firstScript.parentNode.insertBefore(script, firstScript)
     else document.head.appendChild(script)
 
-    fbq("init", PIXEL_ID)
+    fbq("init", META_PIXEL_ID)
   }
   return w.fbq
 }
@@ -118,7 +106,7 @@ export function setMetaUserInfo(user: {
     const name = user.fullName ? normalizeMetaName(user.fullName) : {}
     if (name.fn) data.fn = name.fn
     if (name.ln) data.ln = name.ln
-    if (Object.keys(data).length > 0) fbq("init", PIXEL_ID, data)
+    if (Object.keys(data).length > 0) fbq("init", META_PIXEL_ID, data)
   } catch {
     // Best-effort.
   }
@@ -158,17 +146,5 @@ export function metaProductParams(input: {
           contents: [{ id: input.id, quantity, item_price: toMetaUsd(price) }],
         }
       : {}),
-  }
-}
-
-/** Expire Meta's first-party cookies when consent is denied or withdrawn. */
-export function clearMetaCookies(): void {
-  if (typeof document === "undefined") return
-  try {
-    for (const name of ["_fbp", "_fbc"]) {
-      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`
-    }
-  } catch {
-    // Best-effort.
   }
 }

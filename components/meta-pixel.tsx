@@ -2,18 +2,14 @@
 
 import { useEffect } from "react"
 import { usePathname } from "next/navigation"
-import {
-  CONSENT_CHANGED_EVENT,
-  trackMeta,
-  trackMetaPageView,
-} from "@/lib/meta-pixel"
+import { trackMeta, trackMetaPageView } from "@/lib/meta-pixel"
 
 /**
- * Route-aware Meta Pixel pageviews and Contact click tracking.
+ * Route-aware Meta Pixel PageView and Contact click tracking.
  *
- * App Router navigations are client-side, so the initial PageView from the
- * pixel snippet would miss every soft navigation and any visitor who accepts
- * consent mid-session. Mounted once in the root layout; renders null.
+ * The pixel loads on every page visit from the first track call (the same
+ * unconditional behaviour as the standard snippet), and app route changes
+ * fire PageView too. Mounted once in the root layout; renders null.
  *
  * Contact events come from one delegated click listener on WhatsApp, email,
  * and phone links, so every CTA on the site is covered (header/footer,
@@ -25,12 +21,6 @@ export default function MetaPixel() {
   useEffect(() => {
     if (pathname) trackMetaPageView()
   }, [pathname])
-
-  useEffect(() => {
-    const onConsentChanged = () => trackMetaPageView()
-    window.addEventListener(CONSENT_CHANGED_EVENT, onConsentChanged)
-    return () => window.removeEventListener(CONSENT_CHANGED_EVENT, onConsentChanged)
-  }, [])
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {

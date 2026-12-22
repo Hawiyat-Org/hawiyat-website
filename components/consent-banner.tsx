@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { CONSENT_CHANGED_EVENT, clearMetaCookies } from '@/lib/meta-pixel'
 
 /*
  * First-party analytics consent (Task B4).
@@ -10,15 +9,13 @@ import { CONSENT_CHANGED_EVENT, clearMetaCookies } from '@/lib/meta-pixel'
  * One source of truth: a "granted" / "denied" choice persisted in
  * localStorage under HAWIYAT_CONSENT_KEY. Everything else derives from it:
  *
- *  - Meta Pixel: loaded by lib/meta-pixel.ts ONLY while the choice is
- *    "granted", so no fbevents.js network call happens before consent. On
- *    deny/withdrawal its cookies (_fbp, _fbc) are expired. A
- *    "hawiyat:consent-changed" window event tells components/meta-pixel.tsx to
- *    fire a PageView when consent is granted mid-session.
  *  - PostHog: paired with cookieless_mode: "on_reject" in
  *    instrumentation-client.ts. Until opt_in_capturing() runs, PostHog
  *    stores nothing and captures nothing. opt_out_capturing() (deny or
  *    withdrawal) keeps only the cookieless privacy-preserving hash count.
+ *  - Meta Pixel: not controlled by this banner. It loads on every page via
+ *    lib/meta-pixel.ts for advertising measurement (disclosed in
+ *    app/privacy/page.tsx section 12).
  *
  * The stored choice is re-applied to PostHog at module scope, before any
  * hydration effect captures, so a returning "granted" visitor is never left
@@ -147,8 +144,6 @@ export default function ConsentBanner() {
       if (consent !== choice) {
         persistConsent(choice)
         syncPostHog(choice, false)
-        if (choice === "denied") clearMetaCookies()
-        window.dispatchEvent(new CustomEvent(CONSENT_CHANGED_EVENT, { detail: choice }))
         setConsent(choice)
       }
       setIsOpen(false)
@@ -169,7 +164,7 @@ export default function ConsentBanner() {
 
   const statusBars: Record<BarStatus, BarContent> = {
     pending: {
-      message: "We use analytics and advertising measurement. Accept to enable tracking.",
+      message: "We use privacy-friendly analytics. Accept to enable them.",
       buttons: [
         {
           label: "Accept",
@@ -199,7 +194,7 @@ export default function ConsentBanner() {
       ],
     },
     denied: {
-      message: "Analytics are off. No tracking runs on this device.",
+      message: "Analytics are off. You can turn them on at any time.",
       buttons: [
         {
           label: "Turn on",
