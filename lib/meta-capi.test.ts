@@ -4,6 +4,7 @@ import { describe, it } from "node:test"
 import {
   hashedMetaUserData,
   hashMetaValue,
+  sendMetaCapiEvent,
   sendMetaPurchaseEvent,
 } from "@/lib/meta-capi"
 
@@ -97,5 +98,100 @@ describe("Meta Conversions API Purchase payload", () => {
       if (previousTestCode === undefined) delete process.env.META_CAPI_TEST_EVENT_CODE
       else process.env.META_CAPI_TEST_EVENT_CODE = previousTestCode
     }
+  })
+})
+
+describe("Meta Conversions API redundant web events", () => {
+  type CapturedPayload = {
+    test_event_code?: string
+    data: Array<{
+      event_name: string
+      event_id: string
+      custom_data: Record<string, unknown>
+      user_data: Record<string, unknown>
+    }>
+  }
+
+  async function capture(
+    inputs: Array<Parameters<typeof sendMetaCapiEvent>[0]>,
+  ): Promise<CapturedPayload[]> {
+    const previousToken = process.env.META_CAPI_ACCESS_TOKEN
+    const previousTestCode = process.env.META_CAPI_TEST_EVENT_CODE
+    process.env.META_CAPI_ACCESS_TOKEN = "test-token"
+    process.env.META_CAPI_TEST_EVENT_CODE = "TEST27929"
+
+    const originalFetch = globalThis.fetch
+    const payloads: CapturedPayload[] = []
+    globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+      payloads.push(JSON.parse(String(init?.body)) as CapturedPayload)
+      return new Response("{}", { status: 200 })
+    }) as typeof fetch
+
+    try {
+      for (const input of inputs) assert.equal(await sendMetaCapiEvent(input), true)
+      return payloads
+    } finally {
+      globalThis.fetch = originalFetch
+      if (previousToken === undefined) delete process.env.META_CAPI_ACCESS_TOKEN
+      else process.env.META_CAPI_ACCESS_TOKEN = previousToken
+      if (previousTestCode === undefined) delete process.env.META_CAPI_TEST_EVENT_CODE
+      else process.env.META_CAPI_TEST_EVENT_CODE = previousTestCode
+    }
+  }
+
+  it("mirrors InitiateCheckout with the same event id and USD value", async () => {
+    const [payload] = await capture([
+      {
+        eventName: "InitiateCheckout",
+        eventId: "evt-checkout-0001",
+        eventSourceUrl: "https://www.hawiyat.org/services/composer-claude-code",
+        valueDzd: 6000,
+        contentId: "composer-claude-code",
+        contentName: "Composer with Claude Code Pro",
+        clientIp: "198.51.100.10",
+        userAgent: "test-agent",
+        fbp: "fb.1.123",
+      },
+    ])
+    const event = payload.data[0]
+    assert.equal(payload.test_event_code, "TEST27929")
+    assert.equal(event.event_name, "InitiateCheckout")
+    assert.equal(event.event_id, "evt-checkout-0001")
+    assert.deepEqual(event.custom_data, {
+      currency: "USD",
+      value: 24,
+      content_type: "product",
+      content_ids: ["composer-claude-code"],
+      content_name: "Composer with Claude Code Pro",
+      contents: [{ id: "composer-claude-code", quantity: 1, item_price: 24 }],
+      num_items: 1,
+    })
+    assert.equal(event.user_data.client_ip_address, "198.51.100.10")
+    assert.equal(event.user_data.fbp, "fb.1.123")
+  })
+
+  it("mirrors Contact with the channel and page category", async () => {
+    const [payload] = await capture([
+      {
+        eventName: "Contact",
+        eventId: "evt-contact-0001",
+        eventSourceUrl: "https://www.hawiyat.org/services/composer-claude-code",
+        contentName: "whatsapp",
+        contentCategory: "/services/composer-claude-code",
+        clientIp: "198.51.100.11",
+        userAgent: "test-agent",
+        fbp: "fb.1.123",
+        fbc: "fb.1.456",
+      },
+    ])
+    const event = payload.data[0]
+    assert.equal(event.event_name, "Contact")
+    assert.equal(event.event_id, "evt-contact-0001")
+    assert.deepEqual(event.custom_data, {
+      content_name: "whatsapp",
+      content_category: "/services/composer-claude-code",
+    })
+    assert.equal(event.user_data.fbp, "fb.1.123")
+    assert.equal(event.user_data.fbc, "fb.1.456")
   })
 })

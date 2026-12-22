@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { waLink } from '@/lib/contact'
 import { track } from '@/lib/analytics'
-import { trackMeta } from '@/lib/meta-pixel'
+import { createMetaEventId, sendMetaServerEvent, trackMeta } from '@/lib/meta-pixel'
 
 export default function WhatsAppWidget() {
   const [isVisible, setIsVisible] = useState(false)
@@ -19,9 +19,20 @@ export default function WhatsAppWidget() {
     track('whatsapp_contact_started', {
       source: 'floating_widget',
     })
-    trackMeta('Contact', {
-      content_name: 'whatsapp',
-      content_category: 'floating_widget',
+    const eventId = createMetaEventId()
+    trackMeta(
+      'Contact',
+      {
+        content_name: 'whatsapp',
+        content_category: 'floating_widget',
+      },
+      { eventID: eventId },
+    )
+    sendMetaServerEvent({
+      eventName: 'Contact',
+      eventId,
+      contentName: 'whatsapp',
+      contentCategory: 'floating_widget',
     })
     window.open(whatsappUrl, '_blank')
   }

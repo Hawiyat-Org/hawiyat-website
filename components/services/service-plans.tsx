@@ -259,7 +259,7 @@ export function ServicePlans({
               </a>
             </div>
           ) : (
-            <ServiceOrderForm service={serviceData} inline />
+            <ServiceOrderForm service={serviceData} />
           )}
         </div>
       </div>

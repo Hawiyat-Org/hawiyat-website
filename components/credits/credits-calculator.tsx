@@ -21,7 +21,7 @@ import { waLink } from "@/lib/contact"
 import { USAGE_DASHBOARD_URL } from "@/lib/seo"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { track } from "@/lib/analytics"
-import { createMetaEventId, metaProductParams, setMetaUserInfo, trackMeta } from "@/lib/meta-pixel"
+import { createMetaEventId, metaProductParams, sendMetaServerEvent, setMetaUserInfo, trackMeta } from "@/lib/meta-pixel"
 import { parseOrderResponse } from "@/lib/api-error"
 import { toastError, toastOrderError } from "@/lib/toast-error"
 import {
@@ -115,7 +115,15 @@ export function CreditsCalculator() {
 
   const openCalculator = () => {
     track("credits_calculator_opened")
-    trackMeta("InitiateCheckout", productParams)
+    const eventId = createMetaEventId()
+    trackMeta("InitiateCheckout", productParams, { eventID: eventId })
+    sendMetaServerEvent({
+      eventName: "InitiateCheckout",
+      eventId,
+      valueDzd: normalized,
+      contentId: CREDITS_SERVICE_ID,
+      contentName: `Hawiyat LLM Credits ${formatDA(normalized)} DA`,
+    })
     setIsOpen(true)
   }
 

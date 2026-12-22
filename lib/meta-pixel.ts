@@ -114,13 +114,50 @@ export function setMetaUserInfo(user: {
   }
 }
 
-/** Unique event id shared by the browser Purchase and the server-side CAPI
- *  Purchase so Meta deduplicates the pair. */
+/** Unique event id shared by the browser event and the server-side CAPI
+ *  event so Meta deduplicates the pair. */
 export function createMetaEventId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID()
   }
   return `evt-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+export interface MetaServerEventInput {
+  eventName: "InitiateCheckout" | "Contact"
+  eventId: string
+  valueDzd?: number
+  contentId?: string
+  contentName?: string
+  contentCategory?: string
+}
+
+/**
+ * Redundant Conversions API copy of a browser event. Sends the same event name
+ * and id so Meta deduplicates them, using sendBeacon when available so clicks
+ * that open a new tab still report. Best-effort: the browser pixel is the
+ * primary signal.
+ */
+export function sendMetaServerEvent(input: MetaServerEventInput): void {
+  if (typeof window === "undefined") return
+  const body = JSON.stringify({ ...input, eventSourceUrl: window.location.href })
+  try {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.sendBeacon === "function" &&
+      navigator.sendBeacon("/api/meta/event", new Blob([body], { type: "application/json" }))
+    ) {
+      return
+    }
+    void fetch("/api/meta/event", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true,
+    }).catch(() => {})
+  } catch {
+    // Best-effort; never let measurement break the user flow.
+  }
 }
 
 /**

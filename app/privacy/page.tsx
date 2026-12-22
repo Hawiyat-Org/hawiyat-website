@@ -425,11 +425,11 @@ export default function PrivacyPage() {
                 <li>
                   <span className="text-foreground">Advertising Measurement.</span>
                   {" "}We use the Meta Pixel for advertising measurement. It loads on every visit, sets Meta
-                  cookies (_fbp, _fbc), and shares page and action data with Meta. When you complete an
-                  order we may also send Meta a server-side Purchase event with the order value and SHA-256
-                  hashed contact details. This measurement runs regardless of the analytics consent choice
-                  above. You can block it in your browser or object at any time by emailing
-                  privacy@hawiyat.org.
+                  cookies (_fbp, _fbc), and shares page and action data with Meta. We also send Meta
+                  server-side copies of checkout-start and contact events, and a Purchase event when you
+                  complete an order, with the order value and SHA-256 hashed contact details. This
+                  measurement runs regardless of the analytics consent choice above. You can block it in
+                  your browser or object at any time by emailing privacy@hawiyat.org.
                 </li>
               </ul>
               <p className="mt-3">

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
-import { trackMeta, trackMetaPageView } from "@/lib/meta-pixel"
+import { createMetaEventId, sendMetaServerEvent, trackMeta, trackMetaPageView } from "@/lib/meta-pixel"
 
 /**
  * Route-change Meta Pixel PageViews and delegated Contact click tracking.
@@ -47,9 +47,20 @@ export default function MetaPixel() {
               ? "phone"
               : null
       if (!channel) return
-      trackMeta("Contact", {
-        content_name: channel,
-        content_category: window.location.pathname,
+      const eventId = createMetaEventId()
+      trackMeta(
+        "Contact",
+        {
+          content_name: channel,
+          content_category: window.location.pathname,
+        },
+        { eventID: eventId },
+      )
+      sendMetaServerEvent({
+        eventName: "Contact",
+        eventId,
+        contentName: channel,
+        contentCategory: window.location.pathname,
       })
     }
     document.addEventListener("click", onClick, true)
