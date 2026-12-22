@@ -8,15 +8,17 @@ import {
 /**
  * Meta Pixel: the single client entry point for every pixel call.
  *
- * Loads on every page visit like the standard Meta snippet, initialising on
- * the first track call (normally PageView from components/meta-pixel.tsx).
- * The stub below mirrors the official snippet so events fired before
- * fbevents.js executes are queued instead of lost. PostHog remains
- * consent-gated through consent-banner.tsx.
+ * The standard snippet is rendered inline in app/layout.tsx so the pixel is
+ * defined before hydration. The stub below mirrors the same snippet as a
+ * fallback for cases where the inline head script did not run. PostHog
+ * remains consent-gated through consent-banner.tsx.
  */
 
 export const META_PIXEL_ID =
   process.env.NEXT_PUBLIC_META_PIXEL_ID || "1043227882071238"
+
+/** Standard Meta Pixel snippet, rendered inline in the root layout HTML. */
+export const META_PIXEL_SNIPPET = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init', '${META_PIXEL_ID}');fbq('track', 'PageView');`
 
 export type MetaStandardEvent =
   | "PageView"

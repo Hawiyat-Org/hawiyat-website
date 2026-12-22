@@ -11,7 +11,7 @@ import MetaPixel from "@/components/meta-pixel";
 import ConsentBanner from "@/components/consent-banner";
 import { Toaster } from "@/components/ui/toaster";
 import { SITE_URL } from "@/lib/seo";
-import { META_PIXEL_ID } from "@/lib/meta-pixel";
+import { META_PIXEL_ID, META_PIXEL_SNIPPET } from "@/lib/meta-pixel";
 
 const space = Space_Grotesk({
   subsets: ["latin"],
@@ -182,6 +182,12 @@ export default function RootLayout({
         <link rel="alternate" type="text/plain" href="/llms.txt" />
         <link rel="alternate" type="text/plain" href="/llms-full.txt" />
 
+        {/* Meta Pixel: standard snippet in the server-rendered HTML so it is
+            defined before the app hydrates. */}
+        <script
+          id="meta-pixel"
+          dangerouslySetInnerHTML={{ __html: META_PIXEL_SNIPPET }}
+        />
 
         {/* Organization + WebSite structured data, split per schema.org spec */}
         <script

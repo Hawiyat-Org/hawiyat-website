@@ -5,7 +5,12 @@ import { SkeletonImage } from "@/components/image-with-skeleton"
 import Link from "next/link"
 import { ArrowLeft, ChevronDown } from "lucide-react"
 import { waLink } from "@/lib/contact"
-import { ServicePlans, type ServicePlan } from "@/components/services/service-plans"
+import {
+  ServicePlanDetails,
+  ServicePlanProvider,
+  ServicePlans,
+  type ServicePlan,
+} from "@/components/services/service-plans"
 import { ServiceOrderForm } from "@/components/services/service-order-form"
 import { ServiceViewTracker } from "@/components/services/service-view-tracker"
 
@@ -187,7 +192,8 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
 
         {/* Main Content */}
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4  pb-40 lg:pb-16">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+          <ServicePlanProvider plans={plans ?? []} defaultPlan={defaultPlan}>
+            <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
             {/* Left Column - Product Info */}
             <div className="space-y-8">
               {/* Hero Section */}
@@ -250,6 +256,8 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                   )}
                 </div>
               </div>
+
+              {plans && plans.length > 0 && <ServicePlanDetails />}
 
               {/* SEO Content Blocks for AI Search - collapsed behind a disclosure */}
               {service.seoContent && (
@@ -393,14 +401,12 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                 </div>
               ) : plans && plans.length > 0 ? (
                 <ServicePlans
-                  plans={plans}
                   serviceId={service.id}
                   serviceName={service.name}
                   serviceImage={service.image}
                   serviceImages={service.images}
                   fairUse={service.fairUse}
                   disclaimer={service.disclaimer}
-                  defaultPlan={defaultPlan}
                   contactOnly={isContact}
                 />
               ) : (
@@ -452,7 +458,8 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                 </div>
               )}
             </div>
-          </div>
+            </div>
+          </ServicePlanProvider>
         </div>
 
         <div className="mx-auto mt-20 max-w-7xl px-6">

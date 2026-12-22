@@ -1,25 +1,32 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { usePathname } from "next/navigation"
 import { trackMeta, trackMetaPageView } from "@/lib/meta-pixel"
 
 /**
- * Route-aware Meta Pixel PageView and Contact click tracking.
+ * Route-change Meta Pixel PageViews and delegated Contact click tracking.
  *
- * The pixel loads on every page visit from the first track call (the same
- * unconditional behaviour as the standard snippet), and app route changes
- * fire PageView too. Mounted once in the root layout; renders null.
+ * The standard snippet in app/layout.tsx initialises the pixel and fires the
+ * initial PageView directly from the server-rendered HTML. This component
+ * fires PageView on App Router soft navigations and falls back to an initial
+ * PageView only if the inline snippet did not define window.fbq.
  *
- * Contact events come from one delegated click listener on WhatsApp, email,
- * and phone links, so every CTA on the site is covered (header/footer,
- * pricing, service pages, order forms) without per-link wiring.
+ * Mounted once in the root layout; renders null.
  */
 export default function MetaPixel() {
   const pathname = usePathname()
+  const lastPathname = useRef<string | null>(null)
 
   useEffect(() => {
-    if (pathname) trackMetaPageView()
+    if (!pathname) return
+    const previous = lastPathname.current
+    lastPathname.current = pathname
+    if (previous === null) {
+      if (!("fbq" in window)) trackMetaPageView()
+      return
+    }
+    if (previous !== pathname) trackMetaPageView()
   }, [pathname])
 
   useEffect(() => {

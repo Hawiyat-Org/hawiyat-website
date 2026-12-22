@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { createContext, useContext, useState, type ReactNode } from "react"
 import { Check, Mail, MessageCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { waLink } from "@/lib/contact"
@@ -18,35 +18,97 @@ export interface ServicePlan {
   features: string[]
 }
 
-interface ServicePlansProps {
+interface ServicePlanContextValue {
   plans: ServicePlan[]
+  activeIdx: number
+  plan: ServicePlan | undefined
+  setActiveIdx: (index: number) => void
+}
+
+const ServicePlanContext = createContext<ServicePlanContextValue | null>(null)
+
+export function ServicePlanProvider({
+  plans,
+  defaultPlan,
+  children,
+}: {
+  plans: ServicePlan[]
+  defaultPlan?: string
+  children: ReactNode
+}) {
+  const [activeIdx, setActiveIdx] = useState(() => {
+    const match = plans.findIndex((p) => p.name === defaultPlan)
+    return match >= 0 ? match : 0
+  })
+  const plan = plans[activeIdx] ?? plans[0]
+  return (
+    <ServicePlanContext.Provider value={{ plans, activeIdx, plan, setActiveIdx }}>
+      {children}
+    </ServicePlanContext.Provider>
+  )
+}
+
+function useServicePlanContext(): ServicePlanContextValue {
+  const context = useContext(ServicePlanContext)
+  if (!context) throw new Error("ServicePlanProvider is missing")
+  return context
+}
+
+/** Active plan details shown in the left column; updates with the tier tabs. */
+export function ServicePlanDetails() {
+  const { plan } = useServicePlanContext()
+  if (!plan) return null
+
+  return (
+    <section
+      aria-label={`${plan.name} plan details`}
+      className="rounded-lg border border-border/60 bg-surface p-5 shadow-sm"
+    >
+      <p className="font-mono text-xs uppercase tracking-widest text-muted-ink">
+        What&apos;s included
+      </p>
+      <h2 className="mt-2 text-lg font-semibold text-ink">{plan.name}</h2>
+      {plan.tagline && (
+        <p className="mt-1 text-sm text-muted-ink leading-relaxed">{plan.tagline}</p>
+      )}
+      <div className="mt-4 space-y-3">
+        {plan.features.map((feature, fIdx) => (
+          <div key={fIdx} className="flex items-start gap-2.5">
+            <Check className="h-4 w-4 text-signal mt-0.5 flex-shrink-0" />
+            <span className="text-sm text-ink/90 leading-relaxed">{feature}</span>
+          </div>
+        ))}
+      </div>
+      {plan.launchNote && (
+        <div className="mt-4 p-3 rounded-md bg-signal-bg border border-signal/20">
+          <p className="text-xs text-ink/80 leading-relaxed">{plan.launchNote}</p>
+        </div>
+      )}
+    </section>
+  )
+}
+
+interface ServicePlansProps {
   fairUse?: string
   disclaimer?: string
   serviceId: string
   serviceName: string
   serviceImage?: string | null
   serviceImages?: string[] | null
-  defaultPlan?: string
   contactOnly?: boolean
 }
 
 export function ServicePlans({
-  plans,
   fairUse,
   disclaimer,
   serviceId,
   serviceName,
   serviceImage,
   serviceImages,
-  defaultPlan,
   contactOnly = false,
 }: ServicePlansProps) {
-  const [activeIdx, setActiveIdx] = useState(() => {
-    const match = plans.findIndex((p) => p.name === defaultPlan)
-    return match >= 0 ? match : 0
-  })
-
-  const plan = plans[activeIdx]
+  const { plans, activeIdx, plan, setActiveIdx } = useServicePlanContext()
+  if (!plan) return null
 
   const contactWhatsappUrl = waLink(`Hello Hawiyat! I would like a custom plan for ${serviceName}.`)
 
@@ -102,9 +164,6 @@ export function ServicePlans({
           <div className="flex items-center justify-between gap-3 mb-2">
             <h3 className="text-lg font-semibold text-ink">{plan.name}</h3>
           </div>
-          {plan.tagline && (
-            <p className="text-sm text-muted-ink mb-3">{plan.tagline}</p>
-          )}
 
           {/* Price */}
           <div className="flex items-baseline gap-2">
@@ -124,23 +183,6 @@ export function ServicePlans({
 
         {/* Body */}
         <div className="p-5 space-y-5">
-          {/* Features */}
-          <div className="space-y-3">
-            {plan.features.map((feature, fIdx) => (
-              <div key={fIdx} className="flex items-start gap-2.5">
-                <Check className="h-4 w-4 text-signal mt-0.5 flex-shrink-0" />
-                <span className="text-sm text-ink/90 leading-relaxed">{feature}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Launch Note */}
-          {plan.launchNote && (
-            <div className="p-3 rounded-md bg-signal-bg border border-signal/20">
-              <p className="text-xs text-ink/80 leading-relaxed">{plan.launchNote}</p>
-            </div>
-          )}
-
           {/* CTA */}
           {contactOnly ? (
             <div className="space-y-4">
@@ -217,7 +259,7 @@ export function ServicePlans({
               </a>
             </div>
           ) : (
-            <ServiceOrderForm service={serviceData} />
+            <ServiceOrderForm service={serviceData} inline />
           )}
         </div>
       </div>
