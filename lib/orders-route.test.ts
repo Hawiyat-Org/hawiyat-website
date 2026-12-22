@@ -16,6 +16,7 @@ import { after, before, describe, it, mock } from "node:test"
 type OrderCreateArgs = { data: Record<string, unknown> }
 const created: OrderCreateArgs[] = []
 const allowlistCalls: Array<[string, string | undefined]> = []
+const metaPurchaseCalls: Array<Record<string, unknown>> = []
 let allowlistResult = false
 
 let POST: (request: Request) => Promise<Response>
@@ -70,6 +71,15 @@ before(async () => {
       sendOrderNotification: async () => true,
       sendOrderConfirmation: async () => true,
       sendWhatsAppNotification: async () => true,
+    },
+  })
+
+  mock.module("@/lib/meta-capi", {
+    namedExports: {
+      sendMetaPurchaseEvent: async (input: Record<string, unknown>) => {
+        metaPurchaseCalls.push(input)
+        return true
+      },
     },
   })
 
@@ -228,5 +238,49 @@ describe("POST /api/orders", () => {
     }
     const response = await post(body(), ip)
     assert.equal(response.status, 201, "a payment typo must not consume the 5/hour budget")
+  })
+
+  it("sends a server-side Meta Purchase for every order and shares the browser event id", async () => {
+    metaPurchaseCalls.length = 0
+    const email = "meta-capi@example.com"
+    const response = await post(
+      body({
+        customerEmail: email,
+        purchaseValue: 6000,
+        metaEventId: "evt-test-0001",
+        eventSourceUrl: "https://www.hawiyat.org/services/composer-claude-code",
+      }),
+      "198.51.100.14",
+    )
+    assert.equal(response.status, 201)
+    assert.equal(metaPurchaseCalls.length, 1)
+    assert.equal(metaPurchaseCalls[0].eventId, "evt-test-0001")
+    assert.equal(metaPurchaseCalls[0].valueDzd, 6000)
+    assert.equal(metaPurchaseCalls[0].contentId, "composer-pro")
+    assert.equal(metaPurchaseCalls[0].contentName, "Composer")
+    assert.equal(metaPurchaseCalls[0].email, email)
+    assert.equal(
+      metaPurchaseCalls[0].eventSourceUrl,
+      "https://www.hawiyat.org/services/composer-claude-code",
+    )
+
+    // No browser-generated event id falls back to the order id, so browser and
+    // server events still deduplicate when the order id is the shared key.
+    metaPurchaseCalls.length = 0
+    const fallback = await post(body({ purchaseValue: 5000 }), "198.51.100.15")
+    const fallbackJson = (await fallback.json()) as { order: { id: string } }
+    assert.equal(fallback.status, 201)
+    assert.equal(metaPurchaseCalls.length, 1)
+    assert.equal(metaPurchaseCalls[0].eventId, fallbackJson.order.id)
+    assert.equal(metaPurchaseCalls[0].valueDzd, 5000)
+
+    // Malformed Meta inputs are ignored; the order still succeeds without CAPI.
+    metaPurchaseCalls.length = 0
+    const malformed = await post(
+      body({ purchaseValue: "6000", metaEventId: "bad id" }),
+      "198.51.100.16",
+    )
+    assert.equal(malformed.status, 201)
+    assert.deepEqual(metaPurchaseCalls, [])
   })
 })

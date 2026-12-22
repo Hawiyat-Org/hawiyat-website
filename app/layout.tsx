@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import PostHogPageView from "@/components/posthog-pageview";
+import MetaPixel from "@/components/meta-pixel";
 import ConsentBanner from "@/components/consent-banner";
 import { Toaster } from "@/components/ui/toaster";
 import { SITE_URL } from "@/lib/seo";
@@ -205,6 +206,10 @@ export default function RootLayout({
             it survives soft navigations and fires $pageview per route change. */}
         <PostHogPageView />
 
+        {/* Meta Pixel: route-change PageView + delegated Contact clicks.
+            Consent-gated inside lib/meta-pixel.ts. */}
+        <MetaPixel />
+
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
@@ -230,10 +235,9 @@ export default function RootLayout({
         </ThemeProvider>
 
         {/*
-          Consent-gated analytics. The Meta Pixel <Script> previously lived
-          here and fired unconsented on every page; it now lives inside
-          components/consent-banner.tsx and renders (strategy stays lazyOnload)
-          only after the visitor accepts. PostHog persistence is paired via
+          Consent-gated analytics. The Meta Pixel is initialised by
+          components/meta-pixel.tsx via lib/meta-pixel.ts only after the
+          visitor accepts in this banner. PostHog persistence is paired via
           cookieless_mode: "on_reject" in instrumentation-client.ts.
         */}
         <ConsentBanner />

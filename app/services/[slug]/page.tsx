@@ -163,7 +163,14 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <ServiceViewTracker serviceId={service.id} slug={service.slug} plan={defaultPlan} />
+      <ServiceViewTracker
+        serviceId={service.id}
+        slug={service.slug}
+        name={service.name}
+        category={service.category}
+        price={service.price}
+        plan={defaultPlan}
+      />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([serviceSchema, breadcrumbSchema, faqSchema].filter(Boolean)) }} />
 
       <div className="min-h-screen">

@@ -1,9 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Script from 'next/script'
 import Link from 'next/link'
-import { X } from 'lucide-react'
+import { CONSENT_CHANGED_EVENT, clearMetaCookies } from '@/lib/meta-pixel'
 
 /*
  * First-party analytics consent (Task B4).
@@ -11,9 +10,11 @@ import { X } from 'lucide-react'
  * One source of truth: a "granted" / "denied" choice persisted in
  * localStorage under HAWIYAT_CONSENT_KEY. Everything else derives from it:
  *
- *  - Meta Pixel: the inline lazyOnload <Script> (kept from the previous
- *    layout block, same bootstrap and hardcoded ID) renders ONLY while the
- *    choice is "granted", so no fbevents.js network call happens first.
+ *  - Meta Pixel: loaded by lib/meta-pixel.ts ONLY while the choice is
+ *    "granted", so no fbevents.js network call happens before consent. On
+ *    deny/withdrawal its cookies (_fbp, _fbc) are expired. A
+ *    "hawiyat:consent-changed" window event tells components/meta-pixel.tsx to
+ *    fire a PageView when consent is granted mid-session.
  *  - PostHog: paired with cookieless_mode: "on_reject" in
  *    instrumentation-client.ts. Until opt_in_capturing() runs, PostHog
  *    stores nothing and captures nothing. opt_out_capturing() (deny or
@@ -27,15 +28,10 @@ import { X } from 'lucide-react'
  * stored value has been read, so returning visitors never see a banner
  * flash (same pattern as the header theme toggle).
  *
- * UX: a slim one-line bottom bar. It appears on first visit (no stored
- * choice) and re-opens when the footer "Cookie settings" link dispatches the
+ * UX: a slim bottom bar (a bottom card on mobile). It appears on first visit
+ * (no stored choice) on every viewport, so mobile visitors can consent too,
+ * and re-opens when the footer "Cookie settings" link dispatches the
  * "hawiyat:open-consent" window event. There is no floating re-open chip.
- *
- * Mobile: NO popup. The notice never opens on its own, so it cannot cover the
- * content or the WhatsApp button. It appears only when the visitor asks for it
- * through the footer "Cookie settings" link, as a bottom card. Desktop keeps
- * the bar open on first visit. Nothing is stored before a choice, so the
- * absence of a mobile banner changes no data practice.
  */
 
 const HAWIYAT_CONSENT_KEY = "hawiyat-consent"
@@ -65,8 +61,6 @@ const BUTTON_CLASSES: Record<BarButton["variant"], string> = {
   ghost:
     "rounded-md px-2 py-2.5 text-sm font-medium text-muted-ink transition-colors hover:text-ink md:py-1.5",
 }
-
-const META_PIXEL_SNIPPET = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init', '1043227882071238');fbq('track', 'PageView');`
 
 const readStoredConsent = (): ConsentChoice | null => {
   if (typeof window === "undefined") return null
@@ -110,37 +104,24 @@ if (initialStoredConsent !== null) {
 export default function ConsentBanner() {
   const [consent, setConsent] = useState<ConsentState>("loading")
   const [isOpen, setIsOpen] = useState(false)
-  const [expanded, setExpanded] = useState(false)
   const panelRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     setConsent(initialStoredConsent)
-    const desktop = window.matchMedia("(min-width: 768px)")
-
-    // Desktop: show the notice once on first visit. Mobile: no popup at all,
-    // the notice opens only from the footer "Cookie settings" link.
-    if (initialStoredConsent === null && desktop.matches) {
+    // Show the notice once on first visit, mobile included: a prompt hidden on
+    // mobile means mobile visitors can never consent, which silently disables
+    // analytics and the Meta Pixel for them.
+    if (initialStoredConsent === null) {
       setIsOpen(true)
     }
-    setExpanded(desktop.matches)
-    const onViewportChange = (event: MediaQueryListEvent) => setExpanded(event.matches)
-    desktop.addEventListener("change", onViewportChange)
-
-    // Re-open from the footer "Cookie settings" link, always expanded.
-    const openFromFooter = () => {
-      setIsOpen(true)
-      setExpanded(true)
-    }
+    // Re-open from the footer "Cookie settings" link.
+    const openFromFooter = () => setIsOpen(true)
     window.addEventListener(OPEN_CONSENT_EVENT, openFromFooter)
-    return () => {
-      desktop.removeEventListener("change", onViewportChange)
-      window.removeEventListener(OPEN_CONSENT_EVENT, openFromFooter)
-    }
+    return () => window.removeEventListener(OPEN_CONSENT_EVENT, openFromFooter)
   }, [])
 
-  // Publish the height of the OPEN notice so the WhatsApp button can float above
-  // it instead of being covered by it. The collapsed pill clears the button by
-  // width (right-24), so it publishes 0 and the button returns to bottom-6.
+  // Publish the height of the notice so the WhatsApp button can float above
+  // it instead of being covered by it.
   useEffect(() => {
     const root = document.documentElement
     const apply = () => {
@@ -159,13 +140,15 @@ export default function ConsentBanner() {
       window.removeEventListener("resize", apply)
       root.style.removeProperty("--hw-consent-offset")
     }
-  }, [consent, isOpen, expanded])
+  }, [consent, isOpen])
 
   const decide = useCallback(
     (choice: ConsentChoice) => {
       if (consent !== choice) {
         persistConsent(choice)
         syncPostHog(choice, false)
+        if (choice === "denied") clearMetaCookies()
+        window.dispatchEvent(new CustomEvent(CONSENT_CHANGED_EVENT, { detail: choice }))
         setConsent(choice)
       }
       setIsOpen(false)
@@ -186,7 +169,7 @@ export default function ConsentBanner() {
 
   const statusBars: Record<BarStatus, BarContent> = {
     pending: {
-      message: "We use privacy-friendly analytics. Accept to enable tracking.",
+      message: "We use analytics and advertising measurement. Accept to enable tracking.",
       buttons: [
         {
           label: "Accept",
@@ -234,63 +217,41 @@ export default function ConsentBanner() {
 
   const bar = barStatus ? statusBars[barStatus] : null
 
-  return (
-    <>
-      {/* Meta Pixel: mounted (hence lazy-loaded) only after opt-in. */}
-      {consent === "granted" && (
-        <Script id="meta-pixel" strategy="lazyOnload">
-          {META_PIXEL_SNIPPET}
-        </Script>
-      )}
+  if (!showBar || !bar) return null
 
-      {showBar && bar && (
-        <>
-          <aside
-            id="consent-panel"
-            ref={panelRef}
-            role="region"
-            aria-label="Cookie and analytics consent"
-            className={`${expanded ? "block" : "hidden md:block"} fixed inset-x-0 bottom-0 z-40 md:border-t md:border-border md:bg-surface/95 md:backdrop-blur-sm`}
-          >
-            <div className="mx-3 mb-3 rounded-xl border border-border bg-surface/95 shadow-lg backdrop-blur-sm md:mx-0 md:mb-0 md:rounded-none md:border-0 md:shadow-none">
-              <div className="mx-auto w-full max-w-6xl px-4 py-3.5 md:flex md:flex-wrap md:items-center md:gap-x-6 md:gap-y-2 md:px-6 md:py-3">
-                <p className="text-sm leading-snug text-muted-ink md:min-w-0 md:flex-1">
-                  {bar.message}
-                </p>
-                <div className="mt-3 flex items-center gap-2 md:mt-0 md:flex-wrap">
-                  {bar.buttons.map((button) => (
-                    <button
-                      key={button.label}
-                      type="button"
-                      onClick={button.onClick}
-                      className={`${BUTTON_CLASSES[button.variant]} flex-1 md:flex-none`}
-                    >
-                      {button.label}
-                    </button>
-                  ))}
-                  {pending && (
-                    <button
-                      type="button"
-                      onClick={() => setExpanded(false)}
-                      aria-label="Collapse cookie notice"
-                      aria-controls="consent-panel"
-                      className="rounded-md p-2 text-muted-ink transition-colors hover:text-ink md:hidden"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  )}
-                  <Link
-                    href="/privacy#cookies"
-                    className="w-full px-1 py-1 font-mono text-xs text-muted-ink underline underline-offset-4 transition-colors hover:text-ink md:w-auto md:px-2 md:py-1.5"
-                  >
-                    Privacy policy
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </>
-      )}
-    </>
+  return (
+    <aside
+      id="consent-panel"
+      ref={panelRef}
+      role="region"
+      aria-label="Cookie and analytics consent"
+      className="fixed inset-x-0 bottom-0 z-[55] md:border-t md:border-border md:bg-surface/95 md:backdrop-blur-sm"
+    >
+      <div className="mx-3 mb-3 rounded-xl border border-border bg-surface/95 shadow-lg backdrop-blur-sm md:mx-0 md:mb-0 md:rounded-none md:border-0 md:shadow-none">
+        <div className="mx-auto w-full max-w-6xl px-4 py-3.5 md:flex md:flex-wrap md:items-center md:gap-x-6 md:gap-y-2 md:px-6 md:py-3">
+          <p className="text-sm leading-snug text-muted-ink md:min-w-0 md:flex-1">
+            {bar.message}
+          </p>
+          <div className="mt-3 flex items-center gap-2 md:mt-0 md:flex-wrap">
+            {bar.buttons.map((button) => (
+              <button
+                key={button.label}
+                type="button"
+                onClick={button.onClick}
+                className={`${BUTTON_CLASSES[button.variant]} flex-1 md:flex-none`}
+              >
+                {button.label}
+              </button>
+            ))}
+            <Link
+              href="/privacy#cookies"
+              className="w-full px-1 py-1 font-mono text-xs text-muted-ink underline underline-offset-4 transition-colors hover:text-ink md:w-auto md:px-2 md:py-1.5"
+            >
+              Privacy policy
+            </Link>
+          </div>
+        </div>
+      </div>
+    </aside>
   )
 }

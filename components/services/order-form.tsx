@@ -9,6 +9,7 @@ import { waLink } from "@/lib/contact"
 import Link from "next/link"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { track } from "@/lib/analytics"
+import { createMetaEventId, metaProductParams, setMetaUserInfo, trackMeta } from "@/lib/meta-pixel"
 import { parseOrderResponse } from "@/lib/api-error"
 import { toastError, toastOrderError } from "@/lib/toast-error"
 
@@ -37,6 +38,13 @@ export function OrderForm({ service, onClose }: OrderFormProps) {
   const [orderId, setOrderId] = useState<string | null>(null)
   const successHeadingRef = useRef<HTMLHeadingElement>(null)
 
+  const productPrice = Number(String(service.price).replace(/,/g, "")) || 0
+  const productParams = metaProductParams({
+    id: service.id,
+    name: service.name,
+    price: productPrice,
+  })
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formData.paymentMethod) {
@@ -48,6 +56,16 @@ export function OrderForm({ service, onClose }: OrderFormProps) {
       return
     }
     setIsSubmitting(true)
+    const metaEventId = createMetaEventId()
+    setMetaUserInfo({
+      email: formData.customerEmail,
+      phone: formData.customerPhone,
+      fullName: formData.customerName,
+    })
+    trackMeta("AddPaymentInfo", {
+      ...productParams,
+      payment_method: formData.paymentMethod,
+    })
 
     try {
       const response = await fetch("/api/orders", {
@@ -61,29 +79,27 @@ export function OrderForm({ service, onClose }: OrderFormProps) {
           customerPhone: formData.customerPhone,
           preferredPayment: formData.paymentMethod,
           notes: formData.notes,
+          metaEventId,
+          purchaseValue: productPrice,
+          eventSourceUrl: typeof window !== "undefined" ? window.location.href : undefined,
         }),
       })
 
-      const data = await parseOrderResponse<{ success: boolean; order: { id: string } }>(response)
-
-      const price = Number(String(service.price).replace(/,/g, "")) || 0
-      const usdValue = price / 250
-
-      const firePixel = () => {
-        if (typeof window !== 'undefined' && (window as Window & { fbq?: (...args: unknown[]) => void }).fbq) {
-          (window as Window & { fbq?: (...args: unknown[]) => void }).fbq?.('track', 'Purchase', {
-            value: usdValue,
-            currency: 'USD',
-            content_type: 'product',
-            content_ids: [service.id],
-          })
-          console.log('Meta Pixel Purchase fired:', { value: usdValue, currency: 'USD', service: service.name })
-        } else {
-          console.warn('Meta Pixel fbq not available')
-        }
+      // Fire as soon as the server confirms (2xx), before parsing the body, with
+      // the same event id the server sends to the Conversions API.
+      if (response.ok) {
+        trackMeta(
+          "Purchase",
+          {
+            ...productParams,
+            payment_method: formData.paymentMethod,
+          },
+          { eventID: metaEventId },
+        )
       }
 
-      firePixel()
+      const data = await parseOrderResponse<{ success: boolean; order: { id: string } }>(response)
+
       track("order_submitted", {
         service_id: service.id,
         payment_method: formData.paymentMethod,

@@ -10,6 +10,8 @@ import {
   toRateLimitKey,
 } from "@/lib/email-validation"
 import { isDomainAllowlisted } from "@/lib/email-allowlist"
+import { sendMetaPurchaseEvent } from "@/lib/meta-capi"
+import { SITE_URL } from "@/lib/seo"
 
 // Pinned because lib/email-validation.ts uses node:url's domainToASCII, which
 // does not exist on the Edge runtime. Without this, a future `runtime = "edge"`
@@ -264,6 +266,27 @@ export async function POST(request: NextRequest) {
     // non-string (a truthy non-string would throw AFTER the order commits).
     const normalizedNotes = typeof notes === "string" ? notes : null
 
+    // Conversions API inputs sent by the order forms. Malformed values are
+    // ignored rather than failing the order: the server event is best-effort.
+    const purchaseValue =
+      typeof body.purchaseValue === "number" &&
+      Number.isFinite(body.purchaseValue) &&
+      body.purchaseValue > 0 &&
+      body.purchaseValue <= 10_000_000
+        ? body.purchaseValue
+        : null
+    const metaEventId =
+      typeof body.metaEventId === "string" &&
+      /^[A-Za-z0-9._:-]{8,100}$/.test(body.metaEventId)
+        ? body.metaEventId
+        : null
+    const eventSourceUrl =
+      typeof body.eventSourceUrl === "string" &&
+      body.eventSourceUrl.length <= 500 &&
+      /^https?:\/\//.test(body.eventSourceUrl)
+        ? body.eventSourceUrl
+        : null
+
     const order = await prisma.order.create({
       data: {
         serviceId,
@@ -275,6 +298,29 @@ export async function POST(request: NextRequest) {
         preferredPayment: normalizedPayment ? normalizedPayment as PaymentMethod : null,
       },
     })
+
+    // Server-side Purchase for every order, so purchases are attributed even
+    // when the browser pixel is blocked or consent was never granted. The
+    // browser Purchase shares this event_id, which is how Meta deduplicates.
+    // Started now and awaited near the response so it adds no sequential
+    // latency; failures are swallowed and never fail the order.
+    const metaPurchasePromise =
+      purchaseValue !== null
+        ? sendMetaPurchaseEvent({
+            eventId: metaEventId ?? order.id,
+            valueDzd: purchaseValue,
+            contentId: serviceId.slice(0, 120),
+            contentName: sanitizedServiceName,
+            eventSourceUrl: eventSourceUrl ?? `${SITE_URL}/`,
+            email: normalizedEmail,
+            phone: normalizedPhone ?? undefined,
+            fullName: sanitizedCustomerName,
+            clientIp: ip,
+            userAgent: request.headers.get("user-agent") ?? undefined,
+            fbp: request.cookies?.get("_fbp")?.value,
+            fbc: request.cookies?.get("_fbc")?.value,
+          }).catch(() => false)
+        : Promise.resolve(false)
 
     const telegramMessage = `<b>New Order Received!</b>
 
@@ -324,6 +370,8 @@ ${normalizedNotes ? `📝 *Notes:* ${normalizedNotes}\n` : ""}
     } else if (!emailConfirmationResult.value) {
       console.error("CRITICAL: Customer confirmation email returned false (SMTP config likely missing)")
     }
+
+    await metaPurchasePromise
 
     return NextResponse.json(
       { success: true, order: { id: order.id, status: order.status, createdAt: order.createdAt } },
