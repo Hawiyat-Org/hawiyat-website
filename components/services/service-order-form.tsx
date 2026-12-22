@@ -9,6 +9,7 @@ import { waLink } from "@/lib/contact"
 import Link from "next/link"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { track } from "@/lib/analytics"
+import { createMetaEventId, metaProductParams, setMetaUserInfo, trackMeta } from "@/lib/meta-pixel"
 import { parseOrderResponse } from "@/lib/api-error"
 import { toastError, toastOrderError } from "@/lib/toast-error"
 
@@ -56,6 +57,23 @@ export function ServiceOrderForm({ service, paymentMethod = "BARIDI_MOB" }: Serv
   const [orderId, setOrderId] = useState<string | null>(null)
   const successHeadingRef = useRef<HTMLHeadingElement>(null)
 
+  const productPrice = Number(String(service.price).replace(/,/g, "")) || 0
+  const productName = [service.name, service.tag].filter(Boolean).join(" ")
+  const productParams = metaProductParams({
+    id: service.id,
+    name: productName,
+    price: productPrice,
+  })
+
+  const openOrderForm = () => {
+    setIsOpen(true)
+    // analytics is best-effort — never block opening the order dialog
+    try {
+      track("service_order_form_opened", { service_id: service.id })
+    } catch { /* ignore */ }
+    trackMeta("InitiateCheckout", productParams)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!selectedPayment) {
@@ -67,6 +85,16 @@ export function ServiceOrderForm({ service, paymentMethod = "BARIDI_MOB" }: Serv
       return
     }
     setIsSubmitting(true)
+    const metaEventId = createMetaEventId()
+    setMetaUserInfo({
+      email: formData.customerEmail,
+      phone: formData.customerPhone,
+      fullName: formData.customerName,
+    })
+    trackMeta("AddPaymentInfo", {
+      ...productParams,
+      payment_method: selectedPayment,
+    })
 
     try {
       const response = await fetch("/api/orders", {
@@ -75,35 +103,33 @@ export function ServiceOrderForm({ service, paymentMethod = "BARIDI_MOB" }: Serv
         body: JSON.stringify({
           serviceId: service.id,
           // Keep the tier in the order record/emails (e.g. "Hawiyat AI Composer Pro")
-          serviceName: [service.name, service.tag].filter(Boolean).join(" "),
+          serviceName: productName,
           customerName: formData.customerName,
           customerEmail: formData.customerEmail,
           customerPhone: formData.customerPhone,
           preferredPayment: selectedPayment,
           notes: formData.notes,
+          metaEventId,
+          purchaseValue: productPrice,
+          eventSourceUrl: typeof window !== "undefined" ? window.location.href : undefined,
         }),
       })
 
-      const data = await parseOrderResponse<{ success: boolean; order: { id: string } }>(response)
-
-      const price = Number(String(service.price).replace(/,/g, "")) || 0
-      const usdValue = price / 250
-
-      const firePixel = () => {
-        if (typeof window !== 'undefined') {
-          const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq
-          if (fbq) {
-            fbq('track', 'Purchase', {
-              value: usdValue,
-              currency: 'USD',
-              content_type: 'product',
-              content_ids: [service.id],
-            })
-          }
-        }
+      // Fire as soon as the server confirms (2xx), before parsing the body, with
+      // the same event id the server sends to the Conversions API.
+      if (response.ok) {
+        trackMeta(
+          "Purchase",
+          {
+            ...productParams,
+            payment_method: selectedPayment,
+          },
+          { eventID: metaEventId },
+        )
       }
 
-      firePixel()
+      const data = await parseOrderResponse<{ success: boolean; order: { id: string } }>(response)
+
       try {
         track("order_submitted", {
           service_id: service.id,
@@ -162,13 +188,7 @@ export function ServiceOrderForm({ service, paymentMethod = "BARIDI_MOB" }: Serv
 
       {/* Desktop: Order Now button */}
             <button
-              onClick={() => {
-                setIsOpen(true)
-                // analytics is best-effort — never block opening the order dialog
-                try {
-                  track("service_order_form_opened", { service_id: service.id })
-                } catch { /* ignore */ }
-              }}
+              onClick={openOrderForm}
               className="hidden lg:flex w-full inline-flex items-center justify-center gap-2 px-8 py-4 rounded-lg bg-signal text-signal-text font-semibold text-base transition-colors duration-200 shadow-lg hover:bg-signal-hover"
             >
               Order Now
@@ -201,12 +221,7 @@ export function ServiceOrderForm({ service, paymentMethod = "BARIDI_MOB" }: Serv
                 })}
               </div>
               <button
-                onClick={() => {
-                  setIsOpen(true)
-                  try {
-                    track("service_order_form_opened", { service_id: service.id })
-                  } catch { /* ignore */ }
-                }}
+                onClick={openOrderForm}
                 className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-lg bg-signal text-signal-text font-semibold text-base shadow-lg"
               >
                 Order Now

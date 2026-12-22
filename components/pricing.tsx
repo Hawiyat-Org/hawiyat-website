@@ -6,6 +6,7 @@ import { getComposerService } from "@/lib/data/services"
 import { USAGE_DASHBOARD_URL } from "@/lib/seo"
 import { waLink } from "@/lib/contact"
 import { track } from "@/lib/analytics"
+import { metaProductParams, trackMeta } from "@/lib/meta-pixel"
 
 // The order modal only renders after a plan is clicked, so its JS (form,
 // SkeletonImage, dialog) is split out of the critical path.
@@ -69,6 +70,14 @@ export default function Pricing() {
     track("pricing_plan_selected", {
       service_id: service.id,
     })
+    trackMeta(
+      "InitiateCheckout",
+      metaProductParams({
+        id: service.id,
+        name: service.name,
+        price: Number(String(service.price).replace(/,/g, "")) || 0,
+      }),
+    )
     setSelectedService(service)
   }
 

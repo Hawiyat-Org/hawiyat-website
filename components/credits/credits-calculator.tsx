@@ -21,6 +21,7 @@ import { waLink } from "@/lib/contact"
 import { USAGE_DASHBOARD_URL } from "@/lib/seo"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { track } from "@/lib/analytics"
+import { createMetaEventId, metaProductParams, setMetaUserInfo, trackMeta } from "@/lib/meta-pixel"
 import { parseOrderResponse } from "@/lib/api-error"
 import { toastError, toastOrderError } from "@/lib/toast-error"
 import {
@@ -106,6 +107,17 @@ export function CreditsCalculator() {
   const successHeadingRef = useRef<HTMLHeadingElement>(null)
 
   const normalized = normalizeCreditAmount(amount)
+  const productParams = metaProductParams({
+    id: CREDITS_SERVICE_ID,
+    name: `Hawiyat LLM Credits ${formatDA(normalized)} DA`,
+    price: normalized,
+  })
+
+  const openCalculator = () => {
+    track("credits_calculator_opened")
+    trackMeta("InitiateCheckout", productParams)
+    setIsOpen(true)
+  }
 
   /* filter groups by search query */
   const visibleGroups = useMemo(() => {
@@ -194,6 +206,17 @@ export function CreditsCalculator() {
       return
     }
     setIsSubmitting(true)
+    const metaEventId = createMetaEventId()
+    setMetaUserInfo({
+      email: formData.customerEmail,
+      phone: formData.customerPhone,
+      fullName: formData.customerName,
+    })
+    trackMeta("AddPaymentInfo", {
+      ...productParams,
+      payment_method: formData.paymentMethod,
+      amount_da: normalized,
+    })
 
     const modelsSummary = selectionSummary(selection)
     const notes = [
@@ -216,25 +239,27 @@ export function CreditsCalculator() {
           customerPhone: formData.customerPhone,
           preferredPayment: formData.paymentMethod,
           notes,
+          metaEventId,
+          purchaseValue: normalized,
+          eventSourceUrl: typeof window !== "undefined" ? window.location.href : undefined,
         }),
       })
 
+      // Fire as soon as the server confirms (2xx), before parsing the body, with
+      // the same event id the server sends to the Conversions API.
+      if (response.ok) {
+        trackMeta(
+          "Purchase",
+          {
+            ...productParams,
+            payment_method: formData.paymentMethod,
+          },
+          { eventID: metaEventId },
+        )
+      }
+
       const data = await parseOrderResponse<{ success: boolean; order: { id: string } }>(response)
 
-      const firePixel = () => {
-        if (typeof window !== "undefined") {
-          const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq
-          if (fbq) {
-            fbq("track", "Purchase", {
-              value: normalized / 250,
-              currency: "USD",
-              content_type: "product",
-              content_ids: [CREDITS_SERVICE_ID],
-            })
-          }
-        }
-      }
-      firePixel()
       track("credits_order_submitted", {
         amount_da: normalized,
         model_count: selectionCount,
@@ -259,10 +284,7 @@ export function CreditsCalculator() {
   return (
     <div className="space-y-4">
       <button
-        onClick={() => {
-          track("credits_calculator_opened")
-          setIsOpen(true)
-        }}
+        onClick={openCalculator}
         className="hidden lg:flex w-full inline-flex items-center justify-center gap-2 px-8 py-4 rounded-lg bg-signal text-signal-text font-semibold text-base transition-colors duration-200 shadow-lg hover:bg-signal-hover"
       >
         Buy credits
@@ -272,10 +294,7 @@ export function CreditsCalculator() {
       {/* Mobile: floating bar */}
       <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 border-t border-border/60 bg-paper/95 backdrop-blur-xl px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
         <button
-          onClick={() => {
-            track("credits_calculator_opened")
-            setIsOpen(true)
-          }}
+          onClick={openCalculator}
           className="w-full inline-flex items-center justify-center gap-2 py-3.5 rounded-lg bg-signal text-signal-text font-semibold text-base shadow-lg"
         >
           Buy credits

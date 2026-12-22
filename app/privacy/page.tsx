@@ -418,16 +418,21 @@ export default function PrivacyPage() {
                   website.
                 </li>
                 <li>
-                  <span className="text-foreground">Analytics Cookies.</span>
-                  {" "}Privacy-focused analytics to understand how our website is used. These are placed
-                  only after we obtain your express, granular consent through a cookie consent banner.
-                  You may withdraw consent at any time.
+                  <span className="text-foreground">Analytics and Measurement Cookies.</span>
+                  {" "}Privacy-focused analytics and advertising measurement. Browser-side analytics and the
+                  Meta Pixel load only after we obtain your express, granular consent through the cookie
+                  consent banner, and are not loaded at all if you decline. Separately, when you complete an
+                  order we send Meta a server-side conversion event with the order value and SHA-256 hashed
+                  contact details so campaign results can be measured even if your browser does not load
+                  the pixel; this event sets no cookies on your device. You may withdraw consent or object
+                  to conversion reporting at any time by emailing privacy@hawiyat.org.
                 </li>
               </ul>
               <p className="mt-3">
-                We do not use third-party advertising cookies. You can control cookies through your browser
-                settings or through the consent banner on our website. Disabling strictly necessary cookies
-                will break core functionality such as signing in to your account.
+                Withdrawing consent stops browser-side measurement and expires the Meta Pixel cookies. You
+                can control cookies through your browser settings or through the consent banner on our
+                website. Disabling strictly necessary cookies will break core functionality such as signing
+                in to your account.
               </p>
             </section>
 
