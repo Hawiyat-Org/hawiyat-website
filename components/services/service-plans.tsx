@@ -99,25 +99,30 @@ export function ServicePlans({
       >
         {/* Header */}
         <div className="bg-gradient-to-br from-surface-dim/50 to-surface-dim/20 border-b border-border/60 p-5">
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <h3 className="text-lg font-semibold text-ink">{plan.name}</h3>
-          </div>
-          {plan.tagline && (
-            <p className="text-sm text-muted-ink mb-3">{plan.tagline}</p>
-          )}
+          <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:flex-nowrap lg:items-start lg:gap-0">
+            <h3 className="order-1 inline-flex items-center whitespace-nowrap rounded-md bg-signal px-2.5 py-0.5 text-xs font-bold text-signal-text lg:mb-2 lg:rounded-none lg:bg-transparent lg:p-0 lg:text-lg lg:font-semibold lg:text-ink">
+              {plan.name}
+            </h3>
 
-          {/* Price */}
-          <div className="flex items-baseline gap-2">
-            {plan.custom ? (
-              <span className="text-3xl font-bold text-ink">Custom</span>
-            ) : (
-              <>
-                <span className="text-3xl font-bold text-ink">{plan.price}</span>
-                {plan.originalPrice && (
-                  <span className="text-lg text-muted-ink line-through">{plan.originalPrice}</span>
-                )}
-                <span className="text-sm text-muted-ink">{plan.priceLabel}</span>
-              </>
+            {/* Price */}
+            <div className="order-2 flex items-baseline gap-2 lg:order-3">
+              {plan.custom ? (
+                <span className="text-3xl font-bold text-ink">Custom</span>
+              ) : (
+                <>
+                  <span className="text-3xl font-bold text-ink">{plan.price}</span>
+                  {plan.originalPrice && (
+                    <span className="text-lg text-muted-ink line-through">{plan.originalPrice}</span>
+                  )}
+                  <span className="text-sm text-muted-ink">{plan.priceLabel}</span>
+                </>
+              )}
+            </div>
+
+            {plan.tagline && (
+              <p className="order-3 basis-full text-sm text-muted-ink lg:order-2 lg:mb-3 lg:basis-auto">
+                {plan.tagline}
+              </p>
             )}
           </div>
         </div>
