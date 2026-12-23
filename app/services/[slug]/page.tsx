@@ -187,14 +187,14 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
 
         {/* Main Content */}
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4  pb-40 lg:pb-16">
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-start">
+          <div className="grid lg:grid-cols-2 gap-6 lg:gap-16 items-start">
             {/* Left Column - Product Info */}
             <div className="contents lg:block lg:space-y-8">
               {/* Hero Section */}
-              <div className="order-1 space-y-6">
+              <div className="contents lg:block lg:space-y-6">
                 {/* Hero Image */}
                 {(service.image || service.images) && (
-                  <div className="relative aspect-video rounded-lg border border-border/60 bg-gradient-to-br from-surface-dim/40 to-surface-dim/20 p-6 sm:p-8 flex items-center justify-center overflow-hidden">
+                  <div className="order-1 relative aspect-video rounded-lg border border-border/60 bg-gradient-to-br from-surface-dim/40 to-surface-dim/20 p-6 sm:p-8 flex items-center justify-center overflow-hidden">
                     {service.tag && (
                       <div className="absolute top-3 right-3 z-10">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold bg-signal text-signal-text">
@@ -231,27 +231,29 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                 )}
 
                 {/* Title & Description */}
-                <div className="space-y-4">
-                  <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-ink">
+                <div className="contents lg:block lg:space-y-4">
+                  <h1 className="order-2 text-3xl sm:text-4xl font-bold tracking-tight text-ink">
                     {service.name}
                   </h1>
-                  <p className="text-lg text-muted-ink leading-relaxed">
-                    {service.description}
-                  </p>
-                  {service.details.idealFor && (
-                    <div className="space-y-1.5 pt-1">
-                      <p className="text-xs font-mono uppercase tracking-widest text-muted-ink">
-                        Ideal For
-                      </p>
-                      <p className="text-sm text-muted-ink leading-relaxed">
-                        {service.details.idealFor}
-                      </p>
-                    </div>
-                  )}
+                  <div className="order-4 space-y-4">
+                    <p className="text-lg text-muted-ink leading-relaxed">
+                      {service.description}
+                    </p>
+                    {service.details.idealFor && (
+                      <div className="space-y-1.5 pt-1">
+                        <p className="text-xs font-mono uppercase tracking-widest text-muted-ink">
+                          Ideal For
+                        </p>
+                        <p className="text-sm text-muted-ink leading-relaxed">
+                          {service.details.idealFor}
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              <div className="order-3 space-y-8">
+              <div className="order-5 space-y-8">
               {/* SEO Content Blocks for AI Search - collapsed behind a disclosure */}
               {service.seoContent && (
                 <details className="group rounded-lg border border-border bg-surface open:shadow-sm">
@@ -307,7 +309,7 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
             </div>
 
             {/* Right Column - Pricing & CTA */}
-            <div className="order-2 lg:sticky lg:top-8">
+            <div className="order-3 lg:sticky lg:top-8">
               {isUnavailable ? (
                 /* Availability Notice. Copy is hardcoded for hosting (the only gated service).
                    When a second service is gated, derive heading/body from `service` + the
