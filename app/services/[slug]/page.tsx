@@ -232,7 +232,7 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
 
                 {/* Title & Description */}
                 <div className="contents lg:block lg:space-y-4">
-                  <h1 className="order-2 text-3xl sm:text-4xl font-bold tracking-tight text-ink">
+                  <h1 className="order-2 whitespace-nowrap text-[length:clamp(1rem,5.2vw,2.25rem)] font-bold leading-tight tracking-tight text-ink sm:text-4xl sm:leading-none lg:whitespace-normal">
                     {service.name}
                   </h1>
                   <div className="order-4 space-y-4">
