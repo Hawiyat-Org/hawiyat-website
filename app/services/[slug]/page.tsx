@@ -5,12 +5,7 @@ import { SkeletonImage } from "@/components/image-with-skeleton"
 import Link from "next/link"
 import { ArrowLeft, ChevronDown } from "lucide-react"
 import { waLink } from "@/lib/contact"
-import {
-  ServicePlanDetails,
-  ServicePlanProvider,
-  ServicePlans,
-  type ServicePlan,
-} from "@/components/services/service-plans"
+import { ServicePlans, type ServicePlan } from "@/components/services/service-plans"
 import { ServiceOrderForm } from "@/components/services/service-order-form"
 import { ServiceViewTracker } from "@/components/services/service-view-tracker"
 
@@ -58,6 +53,7 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
   const isContact = service.availability === "contact"
 
   const plans: ServicePlan[] | undefined = service.plans
+  const hasPlans = Boolean(plans && plans.length > 0)
 
   // Preselect a plan when arriving with ?plan= (matches a plan name)
   const defaultPlan =
@@ -192,10 +188,9 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
 
         {/* Main Content */}
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4  pb-40 lg:pb-16">
-          <ServicePlanProvider plans={plans ?? []} defaultPlan={defaultPlan}>
-            <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
             {/* Left Column - Product Info */}
-            <div className="space-y-8">
+            <div className={hasPlans ? "order-2 space-y-8 lg:order-1" : "space-y-8"}>
               {/* Hero Section */}
               <div className="space-y-6">
                 {/* Hero Image */}
@@ -257,8 +252,6 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                 </div>
               </div>
 
-              {plans && plans.length > 0 && <ServicePlanDetails />}
-
               {/* SEO Content Blocks for AI Search - collapsed behind a disclosure */}
               {service.seoContent && (
                 <details className="group rounded-lg border border-border bg-surface open:shadow-sm">
@@ -313,7 +306,7 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
             </div>
 
             {/* Right Column - Pricing & CTA */}
-            <div className="lg:sticky lg:top-8">
+            <div className={hasPlans ? "order-1 lg:order-2 lg:sticky lg:top-8" : "lg:sticky lg:top-8"}>
               {isUnavailable ? (
                 /* Availability Notice. Copy is hardcoded for hosting (the only gated service).
                    When a second service is gated, derive heading/body from `service` + the
@@ -401,12 +394,14 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                 </div>
               ) : plans && plans.length > 0 ? (
                 <ServicePlans
+                  plans={plans}
                   serviceId={service.id}
                   serviceName={service.name}
                   serviceImage={service.image}
                   serviceImages={service.images}
                   fairUse={service.fairUse}
                   disclaimer={service.disclaimer}
+                  defaultPlan={defaultPlan}
                   contactOnly={isContact}
                 />
               ) : (
@@ -458,8 +453,7 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                 </div>
               )}
             </div>
-            </div>
-          </ServicePlanProvider>
+          </div>
         </div>
 
         <div className="mx-auto mt-20 max-w-7xl px-6">
