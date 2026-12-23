@@ -53,7 +53,6 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
   const isContact = service.availability === "contact"
 
   const plans: ServicePlan[] | undefined = service.plans
-  const hasPlans = Boolean(plans && plans.length > 0)
 
   // Preselect a plan when arriving with ?plan= (matches a plan name)
   const defaultPlan =
@@ -188,11 +187,11 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
 
         {/* Main Content */}
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4  pb-40 lg:pb-16">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-start">
             {/* Left Column - Product Info */}
-            <div className={hasPlans ? "order-2 space-y-8 lg:order-1" : "space-y-8"}>
+            <div className="contents lg:block lg:space-y-8">
               {/* Hero Section */}
-              <div className="space-y-6">
+              <div className="order-1 space-y-6">
                 {/* Hero Image */}
                 {(service.image || service.images) && (
                   <div className="relative aspect-video rounded-lg border border-border/60 bg-gradient-to-br from-surface-dim/40 to-surface-dim/20 p-6 sm:p-8 flex items-center justify-center overflow-hidden">
@@ -252,6 +251,7 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                 </div>
               </div>
 
+              <div className="order-3 space-y-8">
               {/* SEO Content Blocks for AI Search - collapsed behind a disclosure */}
               {service.seoContent && (
                 <details className="group rounded-lg border border-border bg-surface open:shadow-sm">
@@ -303,10 +303,11 @@ export default async function ServicePage({ params, searchParams }: { params: Pr
                   </div>
                 </details>
               )}
+              </div>
             </div>
 
             {/* Right Column - Pricing & CTA */}
-            <div className={hasPlans ? "order-1 lg:order-2 lg:sticky lg:top-8" : "lg:sticky lg:top-8"}>
+            <div className="order-2 lg:sticky lg:top-8">
               {isUnavailable ? (
                 /* Availability Notice. Copy is hardcoded for hosting (the only gated service).
                    When a second service is gated, derive heading/body from `service` + the
