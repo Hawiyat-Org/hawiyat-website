@@ -58,7 +58,7 @@ Hawiyat Composer plans:
 | MAX 5X | 15,000 DA/month | Heavy daily use, bigger context |
 | MAX 20X | 30,000 DA/month | Power users, teams |
 
-Every plan includes model-agnostic routing, automatic fallbacks, per-run evaluation, and semantic caching. Billing is monthly in dinars, and you pay with CCP, Baridi Mob, or USD.
+Every plan includes model-agnostic routing, automatic fallbacks, per-run evaluation, and semantic caching. Billing is monthly in dinars, and you pay with CCP, Baridi Mob, or other methods.
 
 See the [full pricing in DZD](/pricing) and the [AI API in Algeria](/ai-api-algeria) page for details.
 

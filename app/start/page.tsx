@@ -249,7 +249,7 @@ export default function StartPage() {
               Payment methods
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-ink">
-              CCP · Baridi Mob · USD (USDT). No foreign card required. Plans are monthly with no
+              CCP · Baridi Mob · Other methods. No foreign card required. Plans are monthly with no
               lock-in; fees are not refundable for partly used periods.
             </p>
           </div>

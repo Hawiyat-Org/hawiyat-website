@@ -17,6 +17,8 @@ enum OrderStatus {
 enum PaymentMethod {
   CCP
   BARIDI_MOB
+  OTHER
+  // Kept for historical orders. New orders map legacy "USD" input to OTHER.
   USD
 }
 

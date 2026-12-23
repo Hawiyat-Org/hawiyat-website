@@ -21,7 +21,7 @@ const COMPOSER_OFFERS = [
 const TOOL_LOGO = "/logo.svg"
 
 const TRUST_BAND = [
-  { icon: Wallet, text: "Pay with CCP, Baridi Mob, or USD" },
+  { icon: Wallet, text: "Pay with CCP, Baridi Mob, or other methods" },
   { icon: Building2, text: "No foreign card needed" },
   { icon: Clock, text: "Activated within 24 hours" },
   { icon: ShieldCheck, text: "Support in Arabic, French, English" },
@@ -166,7 +166,7 @@ export default function PricingPage() {
           <h1 className="text-4xl font-bold md:text-5xl text-ink">AI pricing in DZD</h1>
           <p className="mt-5 text-lg text-muted-ink">
             AI Composer, LLM credits, n8n hosting, and Hawiyat Cloud - all billed in Algerian
-            dinars. Pay with CCP, Baridi Mob, or USD.
+            dinars. Pay with CCP, Baridi Mob, or other methods.
           </p>
         </header>
 

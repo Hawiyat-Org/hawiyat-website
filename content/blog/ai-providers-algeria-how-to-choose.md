@@ -54,7 +54,7 @@ Hawiyat is an AI infrastructure platform based in Algeria: the execution layer b
 
 - **Product:** API keys (Composer plans) plus managed services (n8n, Evolution API, cloud)
 - **Billing:** DZD. Pro 6,000 DA/month, MAX 5X 15,000, MAX 20X 30,000
-- **Payment:** CCP, Baridi Mob, USD
+- **Payment:** CCP, Baridi Mob, other methods
 - **Models:** GPT, Claude, Gemini, and open models as routes, not subscriptions
 - **Support:** Arabic, French, English, via WhatsApp
 

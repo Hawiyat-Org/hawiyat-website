@@ -435,7 +435,7 @@ export function PlanSplit() {
 
 /* ─────────────── 6. who actually accepts what ─────────────── */
 
-const RAILS = ["CCP", "Baridi Mob / Edahabia", "CIB", "Bank transfer", "Chargily / Wimpay", "USD"]
+const RAILS = ["CCP", "Baridi Mob / Edahabia", "CIB", "Bank transfer", "Chargily / Wimpay", "Other"]
 
 const ACCEPTS: Record<string, boolean[]> = {
   Hawiyat: [true, true, true, true, false, true],

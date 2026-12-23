@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Loader2, CheckCircle2, Building2, Wallet, DollarSign, Check } from "lucide-react"
+import { Loader2, CheckCircle2, Building2, Wallet, CreditCard, Check } from "lucide-react"
 import { SkeletonImage } from "@/components/image-with-skeleton"
 import { cn } from "@/lib/utils"
 import { USAGE_DASHBOARD_URL } from "@/lib/seo"
@@ -134,7 +134,7 @@ export function OrderForm({ service, onClose }: OrderFormProps) {
               Thank you, {formData.customerName}. We&apos;ll contact you at {formData.customerEmail} shortly.
             </p>
             <p className="text-xs text-muted-ink mb-1">
-              Payment method: {formData.paymentMethod === "CCP" ? "CCP" : formData.paymentMethod === "BARIDI_MOB" ? "Baridi Mob" : "USD"}
+              Payment method: {formData.paymentMethod === "CCP" ? "CCP" : formData.paymentMethod === "BARIDI_MOB" ? "Baridi Mob" : "Other"}
             </p>
             {orderId && (
               <p className="text-xs text-muted-ink mb-4">Order ID: {orderId}</p>
@@ -244,7 +244,7 @@ export function OrderForm({ service, onClose }: OrderFormProps) {
                     {[
                       { value: "CCP", label: "CCP", icon: Building2 },
                       { value: "BARIDI_MOB", label: "Baridi Mob", icon: Wallet },
-                      { value: "USD", label: "USD", icon: DollarSign },
+                      { value: "OTHER", label: "Other", icon: CreditCard },
                     ].map((option) => {
                     const Icon = option.icon
                     const isSelected = formData.paymentMethod === option.value

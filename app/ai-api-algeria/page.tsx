@@ -48,7 +48,7 @@ const faqs = [
   {
     question: "Can I use the API without a foreign credit card?",
     answer:
-      "Yes. Hawiyat accepts CCP, Baridi Mob, and USD. You never need a foreign card to use AI APIs through Hawiyat — billing is local, in DZD, with receipts and local support in Arabic, French, and English.",
+      "Yes. Hawiyat accepts CCP, Baridi Mob, and other methods. You never need a foreign card to use AI APIs through Hawiyat — billing is local, in DZD, with receipts and local support in Arabic, French, and English.",
   },
   {
     question: "Which LLMs can I access through the Hawiyat API?",
@@ -167,7 +167,7 @@ export default function AiApiAlgeriaPage() {
               {
                 step: "01",
                 title: "Pick a Composer plan",
-                body: "Pro 6,000 DA/month, MAX 5X 15,000 DA/month, or MAX 20X 30,000 DA/month. Order on the pricing page, pay with CCP, Baridi Mob, or USD.",
+                body: "Pro 6,000 DA/month, MAX 5X 15,000 DA/month, or MAX 20X 30,000 DA/month. Order on the pricing page, pay with CCP, Baridi Mob, or other methods.",
               },
               {
                 step: "02",

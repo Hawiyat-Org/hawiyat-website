@@ -230,7 +230,6 @@ export function CreditsCalculator() {
     const notes = [
       `LLM Credits order - ${formatDA(normalized)} DA`,
       `Models: ${modelsSummary}`,
-      formData.paymentMethod === "USD" ? "" : "",
     ]
       .filter(Boolean)
       .join("\n")
@@ -671,7 +670,7 @@ export function CreditsCalculator() {
                         {[
                           { value: "CCP", label: "CCP", icon: Wallet },
                           { value: "BARIDI_MOB", label: "Baridi Mob", icon: Wallet },
-                          { value: "USD", label: "USD", icon: Wallet },
+                          { value: "OTHER", label: "Other", icon: Wallet },
                         ].map((opt) => {
                           const isSelected = formData.paymentMethod === opt.value
                           return (

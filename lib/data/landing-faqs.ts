@@ -23,7 +23,7 @@ export const landingFaqs: { question: string; answer: string }[] = [
   {
     question: "How do I pay?",
     answer:
-      "CCP, Baridi Mob, or USD (USDT). You do not need a foreign card. We confirm the payment and activate the key the same day in most cases.",
+      "CCP, Baridi Mob, or other methods. You do not need a foreign card. We confirm the payment and activate the key the same day in most cases.",
   },
   {
     question: "Is there a weekly limit like ChatGPT Pro?",

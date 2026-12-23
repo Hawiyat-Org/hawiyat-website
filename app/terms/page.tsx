@@ -327,8 +327,7 @@ export default function TermsPage() {
               <h3 className="mt-4 font-medium text-foreground">7.1 Currency</h3>
               <p className="mt-2">
                 All fees, charges, prices, and payments under these Terms are denominated in Algerian Dinar (DZD / DA).
-                Payments are accepted in DZD via CCP or Baridi Mob; USD is accepted for international customers at the
-                agreed rate.
+                Payments are accepted in DZD via CCP, Baridi Mob, or other approved methods.
               </p>
 
               <h3 className="mt-4 font-medium text-foreground">7.2 Pricing</h3>
@@ -359,7 +358,7 @@ export default function TermsPage() {
 
               <h3 className="mt-4 font-medium text-foreground">7.4 Payment Methods</h3>
               <p className="mt-2">
-                Payment is made by CCP transfer, Baridi Mob, or USD as selected at order time and confirmed through our
+                Payment is made by CCP transfer, Baridi Mob, or another approved method as selected at order time and confirmed through our
                 support team. Hawiyat does not store payment credentials or automatically charge a payment method; each
                 subscription period is confirmed before it renews. Fees are non-refundable as described in Section 7.5.
               </p>

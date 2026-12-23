@@ -58,7 +58,7 @@ Every plan includes:
 - Webhook endpoints for external integrations
 - Support in Arabic, French, and English
 
-Payment: **CCP, Baridi Mob, or USD**. No foreign card needed.
+Payment: **CCP, Baridi Mob, or other methods**. No foreign card needed.
 
 See the [n8n hosting service page](/services/n8n-hosting) and [full pricing in DZD](/pricing).
 

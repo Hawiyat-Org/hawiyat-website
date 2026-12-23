@@ -47,7 +47,7 @@ const spec = {
           },
           "400": {
             description:
-              "Validation failed: a required field is missing or empty, a field exceeds its maximum length, the email syntax is invalid, the email domain is a known disposable/temporary provider (error code 'disposable_email'), or preferredPayment is not one of CCP, BARIDI_MOB, USD.",
+              "Validation failed: a required field is missing or empty, a field exceeds its maximum length, the email syntax is invalid, the email domain is a known disposable/temporary provider (error code 'disposable_email'), or preferredPayment is not one of CCP, BARIDI_MOB, OTHER.",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
@@ -123,7 +123,7 @@ const spec = {
           },
           preferredPayment: {
             type: "string",
-            enum: ["CCP", "BARIDI_MOB", "USD"],
+            enum: ["CCP", "BARIDI_MOB", "OTHER"],
             description:
               "Optional preferred payment method. Normalized server side: trimmed, uppercased, and spaces replaced with underscores, so lowercase or spaced variants are accepted. Empty or absent values are stored as null.",
           },

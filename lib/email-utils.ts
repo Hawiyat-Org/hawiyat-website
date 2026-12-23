@@ -42,6 +42,13 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function formatPaymentMethod(value?: string | null, fallback = 'Not specified'): string {
+  if (!value) return fallback;
+  if (value === 'BARIDI_MOB') return 'Baridi Mob';
+  if (value === 'OTHER' || value === 'USD') return 'Other';
+  return value.toUpperCase();
+}
+
 export async function sendWhatsAppNotification(message: string): Promise<boolean> {
   const apiUrl = process.env.WHATSAPP_API_URL;
   const basicAuth = process.env.WHATSAPP_BASIC_AUTH;
@@ -131,7 +138,7 @@ export async function sendOrderNotification({
               <tr><td class="label">Customer:</td><td class="value">${escapeHtml(order.customerName)}</td></tr>
               <tr><td class="label">Email:</td><td class="value"><a href="mailto:${escapeHtml(order.customerEmail)}">${escapeHtml(order.customerEmail)}</a></td></tr>
               ${order.customerPhone ? `<tr><td class="label">Phone:</td><td class="value">${escapeHtml(order.customerPhone)}</td></tr>` : ''}
-              <tr><td class="label">Preferred Payment:</td><td class="value">${order.preferredPayment ? escapeHtml(order.preferredPayment.toUpperCase()) : 'Not specified'}</td></tr>
+              <tr><td class="label">Preferred Payment:</td><td class="value">${escapeHtml(formatPaymentMethod(order.preferredPayment))}</td></tr>
               <tr><td class="label">Status:</td><td class="value">${escapeHtml(order.status)}</td></tr>
               <tr><td class="label">Date:</td><td class="value">${new Date(order.createdAt).toLocaleString()}</td></tr>
               ${order.notes ? `<tr><td class="label">Notes:</td><td class="value">${escapeHtml(order.notes)}</td></tr>` : ''}
@@ -153,7 +160,7 @@ Order ID: ${order.id}
 Service: ${order.serviceName}
 Customer: ${order.customerName}
 Email: ${order.customerEmail}
-${order.customerPhone ? `Phone: ${order.customerPhone}\n` : ''}Preferred Payment: ${order.preferredPayment ? order.preferredPayment.toUpperCase() : 'Not specified'}
+${order.customerPhone ? `Phone: ${order.customerPhone}\n` : ''}Preferred Payment: ${formatPaymentMethod(order.preferredPayment)}
 Status: ${order.status}
 Date: ${new Date(order.createdAt).toLocaleString()}
 ${order.notes ? `Notes: ${order.notes}\n` : ''}
@@ -197,11 +204,7 @@ export async function sendOrderConfirmation({
     const { transporter, from } = smtp;
 
     // Friendly label for the payment method actually selected by the customer
-    const paymentLabel = order.preferredPayment
-      ? order.preferredPayment === 'BARIDI_MOB'
-        ? 'Baridi Mob'
-        : order.preferredPayment.toUpperCase()
-      : 'To be specified';
+    const paymentLabel = formatPaymentMethod(order.preferredPayment, 'To be specified');
 
     const htmlTemplate = `
       <!DOCTYPE html>

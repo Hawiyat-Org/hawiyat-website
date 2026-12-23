@@ -142,16 +142,19 @@ export async function POST(request: NextRequest) {
 
     // Payment validation is pure, so it runs before the limiters for the same
     // reason as the email syntax check: a typo must not cost the customer quota.
-    const normalizedPayment = typeof preferredPayment === "string" && preferredPayment
+    const rawNormalizedPayment = typeof preferredPayment === "string" && preferredPayment
       ? preferredPayment.toUpperCase().replace(/\s+/g, "_")
       : null
+    // Cached older forms still send USD; record it as OTHER so new orders never
+    // carry a foreign-currency payment label.
+    const normalizedPayment = rawNormalizedPayment === "USD" ? "OTHER" : rawNormalizedPayment
 
-    const validPaymentMethods: string[] = ["CCP", "BARIDI_MOB", "USD"]
+    const validPaymentMethods: string[] = ["CCP", "BARIDI_MOB", "OTHER"]
     if (normalizedPayment && !validPaymentMethods.includes(normalizedPayment)) {
       return orderError(
         "invalid_payment_method",
-        "Invalid payment method. Must be one of: CCP, BARIDI_MOB, USD",
-        "Set preferredPayment to one of CCP, BARIDI_MOB, or USD, or omit it.",
+        "Invalid payment method. Must be one of: CCP, BARIDI_MOB, OTHER",
+        "Set preferredPayment to one of CCP, BARIDI_MOB, or OTHER, or omit it.",
         400
       )
     }
@@ -331,12 +334,19 @@ ${normalizedPhone ? `<b>Phone:</b> ${escapeHtml(normalizedPhone)}\n` : ""}${norm
 <b>Order ID:</b> ${order.id}
 <b>Date:</b> ${new Date(order.createdAt).toLocaleString()}`
 
+    const paymentMethodLabel =
+      normalizedPayment === "BARIDI_MOB"
+        ? "Baridi Mob"
+        : normalizedPayment === "OTHER"
+          ? "Other"
+          : (normalizedPayment ?? "Not specified")
+
     const whatsappMessage = `🔔 *New Order Received!*
 
 📦 *Service:* ${sanitizedServiceName}
 👤 *Customer:* ${sanitizedCustomerName}
 📧 *Email:* ${normalizedEmail}
-${normalizedPhone ? `📱 *Phone:* ${normalizedPhone}\n` : ""}💳 *Payment:* ${normalizedPayment ?? 'Not specified'}
+${normalizedPhone ? `📱 *Phone:* ${normalizedPhone}\n` : ""}💳 *Payment:* ${paymentMethodLabel}
 ${normalizedNotes ? `📝 *Notes:* ${normalizedNotes}\n` : ""}
 🆔 *Order ID:* ${order.id}
 📅 *Date:* ${new Date(order.createdAt).toLocaleString()}`

@@ -240,6 +240,17 @@ describe("POST /api/orders", () => {
     assert.equal(response.status, 201, "a payment typo must not consume the 5/hour budget")
   })
 
+  it("accepts OTHER payment and records legacy USD as OTHER", async () => {
+    created.length = 0
+    const other = await post(body({ preferredPayment: "OTHER" }), "198.51.100.17")
+    assert.equal(other.status, 201)
+    assert.equal(created[0].data.preferredPayment, "OTHER")
+
+    const legacy = await post(body({ preferredPayment: "USD" }), "198.51.100.18")
+    assert.equal(legacy.status, 201)
+    assert.equal(created[1].data.preferredPayment, "OTHER")
+  })
+
   it("sends a server-side Meta Purchase for every order and shares the browser event id", async () => {
     metaPurchaseCalls.length = 0
     const email = "meta-capi@example.com"
